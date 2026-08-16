@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { Brand } from "@/components/layout/brand";
+import { SiteNavLink } from "@/components/layout/site-nav-link";
 import { CloseIcon, MenuIcon } from "@/components/ui/icons";
 import type { NavItem } from "@/lib/navigation";
 
@@ -65,14 +65,13 @@ export function MobileNav({ name, navItems }: MobileNavProps) {
               <Brand name={name} />
               <nav className="flex flex-col gap-1" aria-label="Mobile navigation">
                 {navItems.map((item) => (
-                  <Link
+                  <SiteNavLink
                     key={item.href}
                     href={item.href}
+                    label={item.label}
+                    mobile
                     onClick={() => setOpen(false)}
-                    className="rounded-lg px-3 py-2.5 text-base font-medium text-foreground transition-colors hover:bg-muted"
-                  >
-                    {item.label}
-                  </Link>
+                  />
                 ))}
               </nav>
             </div>

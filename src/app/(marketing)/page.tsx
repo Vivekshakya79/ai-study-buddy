@@ -23,50 +23,43 @@ import {
 import { siteConfig } from "@/lib/site";
 
 /**
- * Marketing landing page (Milestone 1 shell).
+ * Landing page (marketing route group, Milestone 2).
  *
  * All content is static, honest copy describing the product vision — no fake
  * data, no fabricated statistics, and no functionality that does not exist
- * yet. Every link navigates to a real destination (page section or the
- * project repository).
+ * yet. Every link navigates to a real route or external project page.
  */
 
-const features = [
+const featurePreview = [
   {
     icon: SparklesIcon,
     title: "AI Tutor",
-    description:
-      "Step-by-step explanations tailored to your level, so you actually understand — not just memorize.",
+    description: "Step-by-step explanations tailored to your level.",
   },
   {
     icon: MessageCircleIcon,
     title: "Doubt Solver",
-    description:
-      "Ask any question in your own words and get clear, focused answers that untangle confusion.",
+    description: "Clear, focused answers that untangle confusion.",
   },
   {
     icon: TargetIcon,
     title: "Quizzes & Practice",
-    description:
-      "Test your understanding with adaptive practice and see exactly where you need more work.",
+    description: "Test your understanding and see where to improve.",
   },
   {
     icon: BookOpenIcon,
     title: "Notes & Flashcards",
-    description:
-      "Turn dense chapters into concise notes and flashcards designed for active recall.",
+    description: "Condense chapters for active recall.",
   },
   {
     icon: CalendarIcon,
     title: "Study Planner",
-    description:
-      "Plan balanced study sessions and stay consistent with a routine that fits your schedule.",
+    description: "A balanced routine that fits your schedule.",
   },
   {
     icon: TrendingUpIcon,
     title: "Progress Tracking",
-    description:
-      "Watch your understanding grow over time with clear, honest progress insights.",
+    description: "See your understanding grow over time.",
   },
 ];
 
@@ -107,12 +100,12 @@ export default function Home() {
             place.
           </p>
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Link href="/#features" className={buttonVariants({ size: "lg" })}>
+            <Link href="/features" className={buttonVariants({ size: "lg" })}>
               Explore features
               <ArrowRightIcon className="h-4 w-4" />
             </Link>
             <Link
-              href="/#how-it-works"
+              href="/how-it-works"
               className={buttonVariants({ variant: "outline", size: "lg" })}
             >
               How it works
@@ -121,8 +114,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Features */}
-      <section id="features" className="scroll-mt-24 border-t border-border">
+      {/* Features preview */}
+      <section className="border-t border-border">
         <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl space-y-4 text-center">
             <Badge variant="outline">Planned capabilities</Badge>
@@ -130,13 +123,12 @@ export default function Home() {
               Everything you need to learn deeply
             </h2>
             <p className="text-muted-foreground">
-              AI Study Buddy is being built around the way students actually
-              learn — explanation, practice, and review. These capabilities are
-              on the roadmap and will arrive incrementally.
+              Built around the way students actually learn — explanation,
+              practice, and review.
             </p>
           </div>
           <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {features.map((feature) => (
+            {featurePreview.map((feature) => (
               <Card key={feature.title} className="transition-shadow hover:shadow-md">
                 <CardHeader>
                   <div
@@ -153,14 +145,20 @@ export default function Home() {
               </Card>
             ))}
           </div>
+          <div className="mt-10 text-center">
+            <Link
+              href="/features"
+              className={buttonVariants({ variant: "outline" })}
+            >
+              View all features
+              <ArrowRightIcon className="h-4 w-4" />
+            </Link>
+          </div>
         </div>
       </section>
 
-      {/* How it works */}
-      <section
-        id="how-it-works"
-        className="scroll-mt-24 border-t border-border bg-muted/40"
-      >
+      {/* How it works preview */}
+      <section className="border-t border-border bg-muted/40">
         <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl space-y-4 text-center">
             <Badge variant="outline">How it works</Badge>
@@ -182,6 +180,15 @@ export default function Home() {
               </li>
             ))}
           </ol>
+          <div className="mt-10 text-center">
+            <Link
+              href="/how-it-works"
+              className={buttonVariants({ variant: "outline" })}
+            >
+              See how it works in detail
+              <ArrowRightIcon className="h-4 w-4" />
+            </Link>
+          </div>
         </div>
       </section>
 

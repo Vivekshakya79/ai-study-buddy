@@ -10,10 +10,12 @@ export type NavItem = {
 };
 
 /**
- * Primary navigation shown in the site header.
- * Currently points to landing-page sections (the only route in Milestone 1).
+ * Primary navigation shown in the site header and footer sitemap.
+ * Points to real routes within the (marketing) route group.
  */
 export const mainNav: NavItem[] = [
-  { href: "/#features", label: "Features" },
-  { href: "/#how-it-works", label: "How it works" },
+  { href: "/", label: "Home" },
+  { href: "/features", label: "Features" },
+  { href: "/how-it-works", label: "How it works" },
+  { href: "/about", label: "About" },
 ];
