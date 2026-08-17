@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { chatRequestSchema, quizRequestSchema } from "@/lib/ai/validation";
+import {
+  chatRequestSchema,
+  flashcardsRequestSchema,
+  notesRequestSchema,
+  quizRequestSchema,
+} from "@/lib/ai/validation";
 
 describe("chatRequestSchema", () => {
   it("accepts a valid text request", () => {
@@ -114,6 +119,112 @@ describe("quizRequestSchema", () => {
   it("accepts optional model and temperature", () => {
     const result = quizRequestSchema.safeParse({
       topic: "X",
+      model: "gemini-2.5-flash",
+      temperature: 0.4,
+    });
+    expect(result.success).toBe(true);
+  });
+});
+
+describe("notesRequestSchema", () => {
+  it("accepts a valid notes request", () => {
+    const result = notesRequestSchema.safeParse({
+      material: "Photosynthesis happens in the chloroplast.",
+      topic: "Biology",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects empty material", () => {
+    const result = notesRequestSchema.safeParse({ material: "" });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects whitespace-only material", () => {
+    const result = notesRequestSchema.safeParse({ material: "   " });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects material longer than 8000 characters", () => {
+    const result = notesRequestSchema.safeParse({ material: "a".repeat(8001) });
+    expect(result.success).toBe(false);
+  });
+
+  it("accepts material of exactly 8000 characters", () => {
+    const result = notesRequestSchema.safeParse({ material: "a".repeat(8000) });
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects a topic longer than 200 characters", () => {
+    const result = notesRequestSchema.safeParse({
+      material: "M",
+      topic: "t".repeat(201),
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("accepts an optional topic", () => {
+    const result = notesRequestSchema.safeParse({ material: "M" });
+    expect(result.success).toBe(true);
+  });
+
+  it("accepts optional model and temperature", () => {
+    const result = notesRequestSchema.safeParse({
+      material: "M",
+      model: "gemini-2.5-flash",
+      temperature: 0.4,
+    });
+    expect(result.success).toBe(true);
+  });
+});
+
+describe("flashcardsRequestSchema", () => {
+  it("accepts a valid flashcards request", () => {
+    const result = flashcardsRequestSchema.safeParse({
+      material: "Photosynthesis happens in the chloroplast.",
+      count: 10,
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects empty material", () => {
+    const result = flashcardsRequestSchema.safeParse({ material: "" });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects whitespace-only material", () => {
+    const result = flashcardsRequestSchema.safeParse({ material: "   " });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects material longer than 8000 characters", () => {
+    const result = flashcardsRequestSchema.safeParse({ material: "a".repeat(8001) });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a count of zero", () => {
+    const result = flashcardsRequestSchema.safeParse({ material: "M", count: 0 });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a count above thirty", () => {
+    const result = flashcardsRequestSchema.safeParse({ material: "M", count: 31 });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a non-integer count", () => {
+    const result = flashcardsRequestSchema.safeParse({ material: "M", count: 2.5 });
+    expect(result.success).toBe(false);
+  });
+
+  it("accepts an optional count", () => {
+    const result = flashcardsRequestSchema.safeParse({ material: "M" });
+    expect(result.success).toBe(true);
+  });
+
+  it("accepts optional model and temperature", () => {
+    const result = flashcardsRequestSchema.safeParse({
+      material: "M",
       model: "gemini-2.5-flash",
       temperature: 0.4,
     });

@@ -70,3 +70,30 @@ export const quizRequestSchema = z.object({
 });
 
 export type QuizRequestInput = z.infer<typeof quizRequestSchema>;
+
+/**
+ * Notes & Flashcards API boundary (Milestone 6).
+ * Study material is REQUIRED (bounded to keep token cost in check); the topic
+ * is OPTIONAL and only focuses generation. The generated notes/flashcards
+ * themselves are validated by the strict schemas in the StudyNotesService.
+ */
+export const studyMaterialSchema = z.string().trim().min(1).max(8_000);
+
+export const notesRequestSchema = z.object({
+  material: studyMaterialSchema,
+  topic: z.string().trim().max(200).optional(),
+  model: z.string().min(1).max(200).optional(),
+  temperature: z.number().min(0).max(2).optional(),
+});
+
+export type NotesRequestInput = z.infer<typeof notesRequestSchema>;
+
+export const flashcardsRequestSchema = z.object({
+  material: studyMaterialSchema,
+  topic: z.string().trim().max(200).optional(),
+  count: z.number().int().min(1).max(30).optional(),
+  model: z.string().min(1).max(200).optional(),
+  temperature: z.number().min(0).max(2).optional(),
+});
+
+export type FlashcardsRequestInput = z.infer<typeof flashcardsRequestSchema>;

@@ -206,9 +206,10 @@ export default function Home() {
               The future of studying, built in the open
             </h2>
             <p className="max-w-xl text-muted-foreground">
-              AI Study Buddy is under active development. Try the AI Tutor or
-              generate a practice quiz now, or follow the project on GitHub and
-              help shape what gets built next.
+              AI Study Buddy is under active development. Try the AI Tutor,
+              generate a practice quiz, or turn your study material into notes
+              and flashcards now, or follow the project on GitHub and help
+              shape what gets built next.
             </p>
             <div className="flex flex-col gap-3 sm:flex-row">
               <Link href="/tutor" className={buttonVariants({ size: "lg" })}>
@@ -221,6 +222,13 @@ export default function Home() {
               >
                 <TargetIcon className="h-4 w-4" />
                 Try a quiz
+              </Link>
+              <Link
+                href="/notes"
+                className={buttonVariants({ variant: "outline", size: "lg" })}
+              >
+                <BookOpenIcon className="h-4 w-4" />
+                Make notes
               </Link>
               <Link
                 href={siteConfig.githubUrl}
