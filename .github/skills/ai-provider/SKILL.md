@@ -15,29 +15,33 @@ Feature (UI / Route Handler / Server Action)
         ↓
 AI Service (domain logic, typed DTOs)      src/lib/ai/services/
         ↓
-AI Client (streaming, retries, errors)     src/lib/ai/client.ts
+AI Client (streaming, retries, errors)     src/lib/ai/client/
         ↓
 Provider Adapter (implements interface)    src/lib/ai/providers/
         ↓
-Provider SDK (gemini, openai, ...)
+Provider SDK / HTTP API (gemini, deepseek, openrouter, ...)
 ```
 
 ## Canonical Folder Layout
 
 ```
 src/lib/ai/
-├── types.ts          # shared interfaces (AIMessage, AIRequest, AIResponse, ...)
-├── errors.ts         # AIError hierarchy + retryable/rate-limit detection
-├── config.ts         # env-driven provider/model configuration
-├── registry.ts       # provider id → adapter factory
-├── client.ts         # generic client: generate / stream / generateStructured
+├── types/            # shared interfaces (AIMessage, AIRequest, AIResponse, ...)
+├── errors/           # AIError + retryable/rate-limit detection
+├── config/           # env-driven provider/model configuration
+├── validation/       # zod schemas for the AI API boundary
+├── registry.ts       # provider id → adapter factory (lazy dynamic imports)
+├── client/           # generic client: generate / stream / generateStructured
+├── logger.ts         # privacy-safe structured AI event logging
 ├── providers/
-│   ├── gemini.ts     # initial adapter (Google Gemini)
-│   ├── openai.ts     # future — OpenAI / compatible
-│   ├── anthropic.ts  # future
-│   ├── deepseek.ts   # future
-│   ├── openrouter.ts # future
-│   └── local.ts      # future — Ollama / vLLM (OpenAI-compatible)
+│   ├── http/openai-compatible.ts  # shared OpenAI-compatible HTTP adapter (no SDK)
+│   ├── gemini/       # Google Gemini (uses @google/genai — the ONLY module that imports it)
+│   ├── deepseek/     # DeepSeek (OpenAI-compatible HTTP, no Google SDK)
+│   ├── openrouter/   # OpenRouter (OpenAI-compatible HTTP, no Google SDK)
+│   ├── mock.ts       # deterministic test double (never registered in production)
+│   ├── openai/       # future
+│   ├── anthropic/    # future
+│   └── local/        # future — Ollama / vLLM (OpenAI-compatible)
 └── services/
     ├── tutor.ts      # domain services wrap the client with typed IO
     ├── quiz.ts
@@ -45,16 +49,14 @@ src/lib/ai/
     └── ...           # one file per AI feature
 ```
 
-## Core Interfaces (`src/lib/ai/types.ts`)
+## Core Interfaces (`src/lib/ai/types/`)
 
 ```ts
-export type AIProviderId =
-  | "gemini"
-  | "openai"
-  | "anthropic"
-  | "deepseek"
-  | "openrouter"
-  | "local";
+export const AI_PROVIDER_IDS = [
+  "gemini", "deepseek", "openrouter",
+  "openai", "anthropic", "local", "mock",
+] as const;
+export type AIProviderId = (typeof AI_PROVIDER_IDS)[number];
 
 export interface AIMessage {
   role: "system" | "user" | "assistant";
@@ -63,7 +65,7 @@ export interface AIMessage {
 
 export type AIContentPart =
   | { type: "text"; text: string }
-  | { type: "image"; data: string; mimeType: string }; // base64 / data URL
+  | { type: "image"; data: string; mimeType: "image/jpeg" | "image/png" | "image/webp" | "image/gif" };
 
 export interface AIRequest {
   model?: string;            // falls back to configured default
@@ -71,7 +73,7 @@ export interface AIRequest {
   messages: AIMessage[] | AIContentPart[][];
   temperature?: number;
   maxOutputTokens?: number;
-  stream?: boolean;
+  responseSchema?: unknown;  // JSON Schema (from zod) for structured output
 }
 
 export interface AIStreamChunk {
@@ -82,30 +84,33 @@ export interface AIStreamChunk {
 export interface AIResponse {
   text: string;
   model: string;
-  usage?: { inputTokens: number; outputTokens: number };
+  usage?: { inputTokens?: number; outputTokens?: number };
 }
 
 export interface AIProviderAdapter {
   readonly id: AIProviderId;
-  generate(request: AIRequest): Promise<AIResponse>;
-  stream(request: AIRequest): AsyncIterable<AIStreamChunk>;
-  generateStructured<T>(request: AIRequest, schema: unknown): Promise<T>;
+  generate(request: AIRequest, options?: { signal?: AbortSignal }): Promise<AIResponse>;
+  stream(request: AIRequest, options?: { signal?: AbortSignal }): AsyncIterable<AIStreamChunk>;
 }
 ```
 
-**Rule:** Features and services import ONLY from `types.ts`, `client.ts`, and `registry.ts`. Vendor SDK types must never leak past an adapter.
+**Rule:** Features and services import ONLY from `types/`, `client/`, and `registry.ts`. Vendor SDK types must never leak past an adapter.
 
 ## Provider Adapters
-- Each adapter maps the vendor SDK to the internal interfaces above.
+- Each adapter maps the vendor SDK/API to the internal interfaces above.
 - Adapters are the ONLY files that import provider SDKs.
-- One adapter per provider; created via a factory registered in `registry.ts`.
+- One adapter per provider, in its own folder, created via a factory registered in `registry.ts`.
+- **Gemini** uses `@google/genai` — imported ONLY inside `providers/gemini/`.
+- **DeepSeek** and **OpenRouter** use the shared OpenAI-compatible HTTP adapter (`providers/http/openai-compatible.ts`) — plain `fetch`, no SDK, no dependency on Google's SDK.
+- `generateStructured` lives on the **client** (zod → JSON Schema via `z.toJSONSchema`, parse + validate, retry once), not on adapters.
 
 ## Model Configuration
 - Configured via env vars, never hard-coded:
   - `AI_PROVIDER` — active provider (default `gemini`)
   - `AI_DEFAULT_MODEL` — model used when a request omits `model`
-  - Per-provider `*_MODEL` overrides (e.g., `GEMINI_MODEL`, `OPENAI_MODEL`)
-- Model registry maps capability → model (fast/cheap vs. strong/large; multimodal where needed).
+  - `GEMINI_API_KEY` / `DEEPSEEK_API_KEY` / `OPENROUTER_API_KEY` — server-only keys
+  - `AI_MAX_RETRIES`, `AI_TIMEOUT_MS`, `AI_TEMPERATURE`, `AI_MAX_OUTPUT_TOKENS` — client behavior
+- Per-provider default models live in `config/` (`DEFAULT_MODELS`).
 - Sane per-request defaults: `temperature`, `maxOutputTokens`.
 
 ## Streaming
@@ -124,7 +129,7 @@ export interface AIProviderAdapter {
 - Validate image type/size on the server and enforce limits before forwarding to the provider.
 
 ## Error Handling & Retries
-- Wrap provider failures in `AIError { provider, code, status, retryable, message }` (`src/lib/ai/errors.ts`).
+- Wrap provider failures in `AIError { provider, code, status, retryable, message }` (`src/lib/ai/errors/`).
 - Retry transient failures (HTTP 429, 5xx, network) with **exponential backoff + jitter**; honor `Retry-After` when present. `AI_MAX_RETRIES` (default 2).
 - Never retry 4xx auth/validation errors.
 - Timeouts via `AbortController` (`AI_TIMEOUT_MS`, default 60_000).
@@ -138,15 +143,17 @@ export interface AIProviderAdapter {
 
 ```
 AI_PROVIDER=gemini
-GEMINI_API_KEY=              # initial provider key
+GEMINI_API_KEY=              # implemented
+DEEPSEEK_API_KEY=            # implemented
+OPENROUTER_API_KEY=          # implemented
 OPENAI_API_KEY=              # future
 ANTHROPIC_API_KEY=           # future
-DEEPSEEK_API_KEY=            # future
-OPENROUTER_API_KEY=          # future
 OLLAMA_BASE_URL=             # future (local models)
 AI_DEFAULT_MODEL=
 AI_MAX_RETRIES=2
 AI_TIMEOUT_MS=60000
+AI_TEMPERATURE=
+AI_MAX_OUTPUT_TOKENS=
 ```
 
 - Keys are read **only** in server code (route handlers, Server Actions, server utilities). Never `NEXT_PUBLIC_` for secrets.
@@ -159,12 +166,12 @@ AI_TIMEOUT_MS=60000
 - Keep services thin and testable (inject the client/adapter for unit tests).
 
 ## Adding a New Provider (Checklist)
-1. Implement `AIProviderAdapter` in `providers/<name>.ts`.
-2. Register the factory in `registry.ts`.
+1. Implement `AIProviderAdapter` in `providers/<name>/` (reuse `providers/http/openai-compatible.ts` for OpenAI-compatible APIs).
+2. Register the factory in `registry.ts` (lazy dynamic import).
 3. Add env vars + model defaults in `config.ts`.
-4. Verify with the existing verification flow (`npm run lint`, `npm run build`).
+4. Verify with the existing verification flow (`npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`).
 
 No application feature code changes are required when adding a provider.
 
 ## Verification
-After implementing AI code: `npm run lint`, `npm run build`, and exercise the feature in the browser (happy path + error/rate-limit/streaming states). Never claim AI behavior works without verifying it.
+After implementing AI code: `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`, and exercise the feature in the browser (happy path + error/rate-limit/streaming states). Never claim AI behavior works without verifying it.

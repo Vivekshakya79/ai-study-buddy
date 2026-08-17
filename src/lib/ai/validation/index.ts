@@ -1,0 +1,36 @@
+import { z } from "zod";
+import type { AIContentPart, AIMessage } from "@/lib/ai/types";
+
+/**
+ * Runtime validation for AI API inputs. Keeps the API boundary safe:
+ * malformed requests are rejected before they reach any provider.
+ */
+
+export const aiMessageSchema = z.object({
+  role: z.enum(["system", "user", "assistant"]),
+  content: z.string().min(1).max(100_000),
+}) satisfies z.ZodType<AIMessage>;
+
+export const aiContentPartSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("text"), text: z.string().min(1).max(100_000) }),
+  z.object({
+    type: z.literal("image"),
+    data: z.string().min(1).max(10_000_000),
+    mimeType: z.enum(["image/jpeg", "image/png", "image/webp", "image/gif"]),
+  }),
+]) satisfies z.ZodType<AIContentPart>;
+
+const messagesSchema = z.union([
+  z.array(aiMessageSchema).min(1).max(100),
+  z.array(z.array(aiContentPartSchema).min(1).max(50)).min(1).max(100),
+]);
+
+export const chatRequestSchema = z.object({
+  messages: messagesSchema,
+  model: z.string().min(1).max(200).optional(),
+  temperature: z.number().min(0).max(2).optional(),
+  maxOutputTokens: z.number().int().min(1).max(100_000).optional(),
+  stream: z.boolean().optional(),
+});
+
+export type ChatRequest = z.infer<typeof chatRequestSchema>;
