@@ -1,8 +1,15 @@
 # AI Services
 
-This directory will contain **feature-level AI services** (Milestone 4+), e.g.:
+Feature-level AI services. Each service owns the **domain logic** for one
+feature (prompts, history handling, DTOs) and depends only on the
+provider-agnostic `AIClient` — never on provider SDKs or configuration.
 
-- `tutor.ts` — AI Study Buddy tutor chat
+Implemented:
+
+- `tutor.ts` — AI Study Buddy tutor chat (streaming + non-streaming)
+
+Planned:
+
 - `explainer.ts` — concept explanations
 - `quiz.ts` — quiz generation
 - `summarizer.ts` — study-note summaries
@@ -14,3 +21,5 @@ This directory will contain **feature-level AI services** (Milestone 4+), e.g.:
 - Services contain domain logic (prompts, schemas, business rules) but no
   provider-specific API calls.
 - Provider + model selection stays in configuration (`@/lib/ai/config`).
+- Route handlers wire the active adapter into the client, then the service —
+  they never call providers directly.

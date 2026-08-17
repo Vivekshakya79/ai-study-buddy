@@ -206,18 +206,25 @@ export default function Home() {
               The future of studying, built in the open
             </h2>
             <p className="max-w-xl text-muted-foreground">
-              AI Study Buddy is under active development. Follow the project on
-              GitHub for updates and help shape what gets built next.
+              AI Study Buddy is under active development. Try the AI Tutor now,
+              or follow the project on GitHub and help shape what gets built
+              next.
             </p>
-            <Link
-              href={siteConfig.githubUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={buttonVariants({ variant: "outline", size: "lg" })}
-            >
-              <GithubIcon className="h-4 w-4" />
-              Follow on GitHub
-            </Link>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Link href="/tutor" className={buttonVariants({ size: "lg" })}>
+                Try the AI Tutor
+                <ArrowRightIcon className="h-4 w-4" />
+              </Link>
+              <Link
+                href={siteConfig.githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonVariants({ variant: "outline", size: "lg" })}
+              >
+                <GithubIcon className="h-4 w-4" />
+                Follow on GitHub
+              </Link>
+            </div>
           </div>
         </div>
       </section>

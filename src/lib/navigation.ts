@@ -18,4 +18,5 @@ export const mainNav: NavItem[] = [
   { href: "/features", label: "Features" },
   { href: "/how-it-works", label: "How it works" },
   { href: "/about", label: "About" },
+  { href: "/tutor", label: "AI Tutor" },
 ];

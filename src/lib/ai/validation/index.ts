@@ -34,3 +34,22 @@ export const chatRequestSchema = z.object({
 });
 
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
+
+/**
+ * Tutor-specific API boundary (Milestone 4).
+ * Text-only conversation; the service caps history sent to the model.
+ */
+export const tutorMessageSchema = z.object({
+  role: z.enum(["user", "assistant"]),
+  content: z.string().min(1).max(100_000),
+});
+
+export const tutorRequestSchema = z.object({
+  messages: z.array(tutorMessageSchema).min(1).max(100),
+  model: z.string().min(1).max(200).optional(),
+  temperature: z.number().min(0).max(2).optional(),
+  maxOutputTokens: z.number().int().min(1).max(100_000).optional(),
+  stream: z.boolean().optional(),
+});
+
+export type TutorRequestInput = z.infer<typeof tutorRequestSchema>;
