@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chatRequestSchema } from "@/lib/ai/validation";
+import { chatRequestSchema, quizRequestSchema } from "@/lib/ai/validation";
 
 describe("chatRequestSchema", () => {
   it("accepts a valid text request", () => {
@@ -61,6 +61,61 @@ describe("chatRequestSchema", () => {
       messages: [{ role: "user", content: "x" }],
       model: "gemini-2.5-flash",
       maxOutputTokens: 1024,
+    });
+    expect(result.success).toBe(true);
+  });
+});
+
+describe("quizRequestSchema", () => {
+  it("accepts a valid quiz request", () => {
+    const result = quizRequestSchema.safeParse({
+      topic: "Photosynthesis",
+      difficulty: "medium",
+      questionCount: 5,
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("accepts a minimal request with defaults", () => {
+    const result = quizRequestSchema.safeParse({ topic: "Algebra" });
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects an empty topic", () => {
+    const result = quizRequestSchema.safeParse({ topic: "" });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a whitespace-only topic", () => {
+    const result = quizRequestSchema.safeParse({ topic: "   " });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects an invalid difficulty", () => {
+    const result = quizRequestSchema.safeParse({ topic: "X", difficulty: "expert" });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a question count of zero", () => {
+    const result = quizRequestSchema.safeParse({ topic: "X", questionCount: 0 });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a question count above ten", () => {
+    const result = quizRequestSchema.safeParse({ topic: "X", questionCount: 11 });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a non-integer question count", () => {
+    const result = quizRequestSchema.safeParse({ topic: "X", questionCount: 2.5 });
+    expect(result.success).toBe(false);
+  });
+
+  it("accepts optional model and temperature", () => {
+    const result = quizRequestSchema.safeParse({
+      topic: "X",
+      model: "gemini-2.5-flash",
+      temperature: 0.4,
     });
     expect(result.success).toBe(true);
   });

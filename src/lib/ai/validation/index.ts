@@ -53,3 +53,20 @@ export const tutorRequestSchema = z.object({
 });
 
 export type TutorRequestInput = z.infer<typeof tutorRequestSchema>;
+
+/**
+ * Quiz-specific API boundary (Milestone 5).
+ * The generated quiz itself is validated by the strict schema in the
+ * QuizService; this schema guards the request that reaches the route.
+ */
+export const quizDifficultySchema = z.enum(["easy", "medium", "hard"]);
+
+export const quizRequestSchema = z.object({
+  topic: z.string().trim().min(1).max(200),
+  difficulty: quizDifficultySchema.optional(),
+  questionCount: z.number().int().min(1).max(10).optional(),
+  model: z.string().min(1).max(200).optional(),
+  temperature: z.number().min(0).max(2).optional(),
+});
+
+export type QuizRequestInput = z.infer<typeof quizRequestSchema>;
