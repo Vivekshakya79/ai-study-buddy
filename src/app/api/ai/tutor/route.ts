@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
     return jsonError({ code: "invalid_request", message: "Invalid request body." }, 400);
   }
 
-  const { messages, model, temperature, maxOutputTokens, stream } = parsed.data;
+  const { messages, context, model, temperature, maxOutputTokens, stream } = parsed.data;
 
   try {
     const adapter = await createActiveAdapter();
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
 
     if (stream) {
       const encoder = new TextEncoder();
-      const source = service.chatStream({ messages, model, temperature, maxOutputTokens });
+      const source = service.chatStream({ messages, context, model, temperature, maxOutputTokens });
       const readable = new ReadableStream<Uint8Array>({
         async start(controller) {
           try {
@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const response = await service.chat({ messages, model, temperature, maxOutputTokens });
+    const response = await service.chat({ messages, context, model, temperature, maxOutputTokens });
     return Response.json({ text: response.text, model: response.model, usage: response.usage });
   } catch (error) {
     const aiError = toAIError(error);

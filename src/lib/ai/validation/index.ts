@@ -46,6 +46,7 @@ export const tutorMessageSchema = z.object({
 
 export const tutorRequestSchema = z.object({
   messages: z.array(tutorMessageSchema).min(1).max(100),
+  context: z.string().trim().min(1).max(8_000).optional(),
   model: z.string().min(1).max(200).optional(),
   temperature: z.number().min(0).max(2).optional(),
   maxOutputTokens: z.number().int().min(1).max(100_000).optional(),

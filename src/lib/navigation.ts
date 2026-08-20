@@ -22,4 +22,5 @@ export const mainNav: NavItem[] = [
   { href: "/quiz", label: "Quizzes" },
   { href: "/notes", label: "Notes & Flashcards" },
   { href: "/explain", label: "Concept Explainer" },
+  { href: "/chat-with-notes", label: "Chat with Notes" },
 ];

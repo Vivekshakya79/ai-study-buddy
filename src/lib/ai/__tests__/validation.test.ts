@@ -5,6 +5,7 @@ import {
   flashcardsRequestSchema,
   notesRequestSchema,
   quizRequestSchema,
+  tutorRequestSchema,
 } from "@/lib/ai/validation";
 
 describe("chatRequestSchema", () => {
@@ -272,6 +273,69 @@ describe("explainRequestSchema", () => {
       concept: "X",
       model: "gemini-2.5-flash",
       temperature: 0.4,
+    });
+    expect(result.success).toBe(true);
+  });
+});
+
+describe("tutorRequestSchema context", () => {
+  it("accepts a valid context", () => {
+    const result = tutorRequestSchema.safeParse({
+      messages: [{ role: "user", content: "Explain this." }],
+      context: "Photosynthesis happens in the chloroplast.",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects an empty context", () => {
+    const result = tutorRequestSchema.safeParse({
+      messages: [{ role: "user", content: "Explain this." }],
+      context: "",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a whitespace-only context", () => {
+    const result = tutorRequestSchema.safeParse({
+      messages: [{ role: "user", content: "Explain this." }],
+      context: "   ",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a context longer than 8000 characters", () => {
+    const result = tutorRequestSchema.safeParse({
+      messages: [{ role: "user", content: "Explain this." }],
+      context: "a".repeat(8001),
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("accepts a context of exactly 8000 characters", () => {
+    const result = tutorRequestSchema.safeParse({
+      messages: [{ role: "user", content: "Explain this." }],
+      context: "a".repeat(8000),
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("accepts a request without context", () => {
+    const result = tutorRequestSchema.safeParse({
+      messages: [{ role: "user", content: "Explain this." }],
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("accepts context alongside valid messages and options", () => {
+    const result = tutorRequestSchema.safeParse({
+      messages: [
+        { role: "user", content: "Explain this." },
+        { role: "assistant", content: "Sure." },
+      ],
+      context: "Material",
+      model: "gemini-2.5-flash",
+      temperature: 0.4,
+      stream: true,
     });
     expect(result.success).toBe(true);
   });
