@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   chatRequestSchema,
+  explainRequestSchema,
   flashcardsRequestSchema,
   notesRequestSchema,
   quizRequestSchema,
@@ -225,6 +226,50 @@ describe("flashcardsRequestSchema", () => {
   it("accepts optional model and temperature", () => {
     const result = flashcardsRequestSchema.safeParse({
       material: "M",
+      model: "gemini-2.5-flash",
+      temperature: 0.4,
+    });
+    expect(result.success).toBe(true);
+  });
+});
+
+describe("explainRequestSchema", () => {
+  it("accepts a valid explain request", () => {
+    const result = explainRequestSchema.safeParse({
+      concept: "Photosynthesis",
+      level: "intermediate",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects an empty concept", () => {
+    const result = explainRequestSchema.safeParse({ concept: "" });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a whitespace-only concept", () => {
+    const result = explainRequestSchema.safeParse({ concept: "   " });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a concept longer than 200 characters", () => {
+    const result = explainRequestSchema.safeParse({ concept: "c".repeat(201) });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects an invalid level", () => {
+    const result = explainRequestSchema.safeParse({ concept: "X", level: "expert" });
+    expect(result.success).toBe(false);
+  });
+
+  it("accepts an optional level", () => {
+    const result = explainRequestSchema.safeParse({ concept: "X" });
+    expect(result.success).toBe(true);
+  });
+
+  it("accepts optional model and temperature", () => {
+    const result = explainRequestSchema.safeParse({
+      concept: "X",
       model: "gemini-2.5-flash",
       temperature: 0.4,
     });

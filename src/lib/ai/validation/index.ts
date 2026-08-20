@@ -97,3 +97,20 @@ export const flashcardsRequestSchema = z.object({
 });
 
 export type FlashcardsRequestInput = z.infer<typeof flashcardsRequestSchema>;
+
+/**
+ * Concept Explainer API boundary (Milestone 7).
+ * The concept is REQUIRED (trimmed, bounded); the level is OPTIONAL and only
+ * tunes the depth. The generated explanation itself is validated by the strict
+ * schema in the ConceptExplainerService.
+ */
+export const explainerLevelSchema = z.enum(["beginner", "intermediate", "advanced"]);
+
+export const explainRequestSchema = z.object({
+  concept: z.string().trim().min(1).max(200),
+  level: explainerLevelSchema.optional(),
+  model: z.string().min(1).max(200).optional(),
+  temperature: z.number().min(0).max(2).optional(),
+});
+
+export type ExplainRequestInput = z.infer<typeof explainRequestSchema>;

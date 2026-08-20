@@ -9,10 +9,10 @@ Implemented:
 - `tutor.ts` — AI Study Buddy tutor chat (streaming + non-streaming)
 - `quiz.ts` — AI quiz generator (structured output via `generateStructured`)
 - `study-notes.ts` — notes & flashcards generator (structured output via `generateStructured`)
+- `explainer.ts` — concept explanations (structured output via `generateStructured`)
 
 Planned:
 
-- `explainer.ts` — concept explanations
 - `summarizer.ts` — study-note summaries
 
 ## Rules

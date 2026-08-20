@@ -207,9 +207,9 @@ export default function Home() {
             </h2>
             <p className="max-w-xl text-muted-foreground">
               AI Study Buddy is under active development. Try the AI Tutor,
-              generate a practice quiz, or turn your study material into notes
-              and flashcards now, or follow the project on GitHub and help
-              shape what gets built next.
+              generate a practice quiz, turn your study material into notes and
+              flashcards, or get a clear explanation of any concept now, or
+              follow the project on GitHub and help shape what gets built next.
             </p>
             <div className="flex flex-col gap-3 sm:flex-row">
               <Link href="/tutor" className={buttonVariants({ size: "lg" })}>
@@ -229,6 +229,13 @@ export default function Home() {
               >
                 <BookOpenIcon className="h-4 w-4" />
                 Make notes
+              </Link>
+              <Link
+                href="/explain"
+                className={buttonVariants({ variant: "outline", size: "lg" })}
+              >
+                <LightbulbIcon className="h-4 w-4" />
+                Explain a concept
               </Link>
               <Link
                 href={siteConfig.githubUrl}
