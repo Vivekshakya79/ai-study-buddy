@@ -1,9 +1,12 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import Link from "next/link";
 import type { StudyFlashcards } from "@/lib/ai/services/study-notes";
-import { Button } from "@/components/ui/button";
+import { saveStudyMaterial } from "@/lib/persistence/client";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { ArrowRightIcon, BookOpenIcon } from "@/components/ui/icons";
+import { Spinner } from "@/components/ui/spinner";
 
 export interface FlashcardsViewProps {
   flashcards: StudyFlashcards;
@@ -16,10 +19,14 @@ export interface FlashcardsViewProps {
  * many distinct cards have been flipped ("studied") and offers Prev/Next
  * navigation plus a progress indicator.
  */
+type SaveState = "idle" | "saving" | "saved" | "error";
+
 export function FlashcardsView({ flashcards, onStartOver }: FlashcardsViewProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [studied, setStudied] = useState<ReadonlySet<number>>(new Set());
+  const [saveState, setSaveState] = useState<SaveState>("idle");
+  const [savedMaterialId, setSavedMaterialId] = useState<string | null>(null);
 
   const total = flashcards.cards.length;
   const card = flashcards.cards[currentIndex];
@@ -49,6 +56,17 @@ export function FlashcardsView({ flashcards, onStartOver }: FlashcardsViewProps)
     if (currentIndex + 1 >= total) return;
     setCurrentIndex(currentIndex + 1);
     setFlipped(false);
+  };
+
+  const handleSave = async () => {
+    setSaveState("saving");
+    try {
+      const material = await saveStudyMaterial({ type: "flashcards", content: flashcards });
+      setSavedMaterialId(material.id);
+      setSaveState("saved");
+    } catch {
+      setSaveState("error");
+    }
   };
 
   return (
@@ -132,11 +150,34 @@ export function FlashcardsView({ flashcards, onStartOver }: FlashcardsViewProps)
         </Button>
       </div>
 
-      <div className="mt-6 flex justify-end border-t border-border pt-4">
+      <div className="mt-6 flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
+        {saveState === "saved" && savedMaterialId ? (
+          <Link
+            href={`/chat-with-notes?materialId=${encodeURIComponent(savedMaterialId)}`}
+            className={buttonVariants({ size: "md" })}
+          >
+            Chat with this
+          </Link>
+        ) : (
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => void handleSave()}
+            disabled={saveState === "saving"}
+          >
+            {saveState === "saving" ? <Spinner label="Saving" /> : null}
+            {saveState === "saving" ? "Saving…" : "Save to library"}
+          </Button>
+        )}
         <Button type="button" variant="ghost" onClick={onStartOver}>
           Start over
         </Button>
       </div>
+      {saveState === "error" ? (
+        <p role="alert" className="mt-3 text-right text-sm text-destructive">
+          Couldn&apos;t save. Please try again.
+        </p>
+      ) : null}
     </div>
   );
 }

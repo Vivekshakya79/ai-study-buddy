@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import type { StudyNotes } from "@/lib/ai/services/study-notes";
-import { Button } from "@/components/ui/button";
+import { saveStudyMaterial } from "@/lib/persistence/client";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { BookOpenIcon } from "@/components/ui/icons";
+import { Spinner } from "@/components/ui/spinner";
 
 export interface NotesViewProps {
   notes: StudyNotes;
@@ -34,8 +37,12 @@ function notesToText(notes: StudyNotes): string {
  * points. Includes a "Copy notes" action with a clipboard fallback for
  * browsers without the async Clipboard API.
  */
+type SaveState = "idle" | "saving" | "saved" | "error";
+
 export function NotesView({ notes, onStartOver }: NotesViewProps) {
   const [copied, setCopied] = useState(false);
+  const [saveState, setSaveState] = useState<SaveState>("idle");
+  const [savedMaterialId, setSavedMaterialId] = useState<string | null>(null);
 
   const handleCopy = async () => {
     const text = notesToText(notes);
@@ -58,6 +65,17 @@ export function NotesView({ notes, onStartOver }: NotesViewProps) {
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
       // Leave the button in its default state if copying fails.
+    }
+  };
+
+  const handleSave = async () => {
+    setSaveState("saving");
+    try {
+      const material = await saveStudyMaterial({ type: "notes", content: notes });
+      setSavedMaterialId(material.id);
+      setSaveState("saved");
+    } catch {
+      setSaveState("error");
     }
   };
 
@@ -127,11 +145,34 @@ export function NotesView({ notes, onStartOver }: NotesViewProps) {
           ))}
         </div>
 
-        <div className="mt-8 flex justify-end">
+        <div className="mt-8 flex flex-wrap items-center justify-end gap-3">
+          {saveState === "saved" && savedMaterialId ? (
+            <Link
+              href={`/chat-with-notes?materialId=${encodeURIComponent(savedMaterialId)}`}
+              className={buttonVariants({ size: "md" })}
+            >
+              Chat with this
+            </Link>
+          ) : (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => void handleSave()}
+              disabled={saveState === "saving"}
+            >
+              {saveState === "saving" ? <Spinner label="Saving" /> : null}
+              {saveState === "saving" ? "Saving…" : "Save to library"}
+            </Button>
+          )}
           <Button type="button" variant="outline" onClick={onStartOver}>
             Start over
           </Button>
         </div>
+        {saveState === "error" ? (
+          <p role="alert" className="mt-3 text-right text-sm text-destructive">
+            Couldn&apos;t save. Please try again.
+          </p>
+        ) : null}
       </div>
     </div>
   );

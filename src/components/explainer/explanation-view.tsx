@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import type { ConceptExplanation, ExplainerLevel } from "@/lib/ai/services/explainer";
-import { Button } from "@/components/ui/button";
+import { saveStudyMaterial } from "@/lib/persistence/client";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { LightbulbIcon } from "@/components/ui/icons";
+import { Spinner } from "@/components/ui/spinner";
 
 export interface ExplanationViewProps {
   explanation: ConceptExplanation;
@@ -58,8 +61,12 @@ function explanationToText(explanation: ConceptExplanation): string {
  * Includes a "Copy explanation" action with a clipboard fallback for browsers
  * without the async Clipboard API.
  */
+type SaveState = "idle" | "saving" | "saved" | "error";
+
 export function ExplanationView({ explanation, onStartOver }: ExplanationViewProps) {
   const [copied, setCopied] = useState(false);
+  const [saveState, setSaveState] = useState<SaveState>("idle");
+  const [savedMaterialId, setSavedMaterialId] = useState<string | null>(null);
 
   const handleCopy = async () => {
     const text = explanationToText(explanation);
@@ -82,6 +89,17 @@ export function ExplanationView({ explanation, onStartOver }: ExplanationViewPro
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
       // Leave the button in its default state if copying fails.
+    }
+  };
+
+  const handleSave = async () => {
+    setSaveState("saving");
+    try {
+      const material = await saveStudyMaterial({ type: "explanation", content: explanation });
+      setSavedMaterialId(material.id);
+      setSaveState("saved");
+    } catch {
+      setSaveState("error");
     }
   };
 
@@ -204,11 +222,34 @@ export function ExplanationView({ explanation, onStartOver }: ExplanationViewPro
         </section>
       ) : null}
 
-      <div className="mt-8 flex justify-end border-t border-border pt-4">
+      <div className="mt-8 flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
+        {saveState === "saved" && savedMaterialId ? (
+          <Link
+            href={`/chat-with-notes?materialId=${encodeURIComponent(savedMaterialId)}`}
+            className={buttonVariants({ size: "md" })}
+          >
+            Chat with this
+          </Link>
+        ) : (
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => void handleSave()}
+            disabled={saveState === "saving"}
+          >
+            {saveState === "saving" ? <Spinner label="Saving" /> : null}
+            {saveState === "saving" ? "Saving…" : "Save to library"}
+          </Button>
+        )}
         <Button type="button" variant="outline" onClick={onStartOver}>
           Start over
         </Button>
       </div>
+      {saveState === "error" ? (
+        <p role="alert" className="mt-3 text-right text-sm text-destructive">
+          Couldn&apos;t save. Please try again.
+        </p>
+      ) : null}
     </div>
   );
 }

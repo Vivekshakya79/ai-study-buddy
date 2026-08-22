@@ -42,3 +42,6 @@ next-env.d.ts
 
 # ai tooling (local config - not for version control)
 .opencode/
+
+# local sqlite data (M9 persistence)
+.data/

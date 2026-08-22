@@ -34,3 +34,55 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Persistence (Milestone 9)
+
+AI Study Buddy stores saved study materials and chat sessions locally using
+Node's built-in `node:sqlite` (`DatabaseSync`) — **zero new npm dependencies**,
+no Prisma, no PostgreSQL.
+
+### How it works
+
+- **Local SQLite file** — data lives in `.data/study-buddy.db` (git-ignored via
+  `.data/`). Override the path with the `SQLITE_DB_PATH` env var for deployments
+  with a writable volume.
+- **Anonymous browser-scoped identity** — each browser gets a cryptographically
+  random owner id in an HTTP-only cookie (`asb_owner`). No account required; the
+  id is never exposed to client JavaScript.
+- **Owner isolation** — every query is scoped by `owner_id`, so one browser can
+  never read or mutate another's saved data.
+- **Strict validation** — saved materials are validated against the exact M6/M7
+  structured schemas (notes / flashcards / explanation) or a bounded pasted-text
+  string; chat sessions reuse the existing tutor message schema and context
+  limits.
+- **Study Library** (`/library`) — browse saved materials and chat sessions,
+  open them in Chat with Notes, or delete them.
+- **Chat with this** — notes, flashcards, and explanations can be saved to the
+  library and reopened in Chat with Notes with one click.
+- **Chat persistence** — chat sessions are created when a chat starts and
+  messages are saved after each answer, so a page refresh (or the Study Library)
+  can resume the conversation.
+
+### Architecture
+
+```
+UI (Client Components)
+  → persistence/client.ts   (fetch helpers, client-safe)
+  → API routes              (/api/study-materials, /api/chat-sessions)
+  → persistence/service.ts  (serialization, DTOs, PersistenceError)
+  → persistence/repositories.ts (SQL, owner-scoped, prepared statements)
+  → node:sqlite DatabaseSync
+```
+
+### Security model
+
+- Secrets never reach the client; the owner id is HTTP-only.
+- All inputs are validated server-side with zod; SQL uses prepared statements
+  with a fixed column allowlist (no injection).
+- Errors never leak SQL, stack traces, or internals.
+
+### Limitations
+
+- Data is scoped to a single browser (no account sync across devices).
+- SQLite is a single-instance store — not designed for multi-server horizontal
+  scaling. Suitable for a single-instance deployment.
